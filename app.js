@@ -1,46 +1,59 @@
 const form = document.getElementById("task-form");
 const input = document.getElementById("task-input");
 const list = document.getElementById("task-list");
+const stats = document.getElementById("task-stats");
 
-// localStorage хранит только строки, поэтому массив превращаем в JSON и обратно
 const loadTasks = () => JSON.parse(localStorage.getItem("vibe_tasks") || "[]");
 const saveTasks = (tasks) => localStorage.setItem("vibe_tasks", JSON.stringify(tasks));
 
-// Перерисовываем весь список на основе актуального массива задач
+function updateStats(tasks) {
+  const doneCount = tasks.filter((task) => task.done).length;
+  stats.textContent = `Выполнено: ${doneCount} из ${tasks.length}`;
+}
+
 function render() {
   const tasks = loadTasks();
   list.innerHTML = "";
+  updateStats(tasks);
 
-  tasks.forEach((taskText, index) => {
+  tasks.forEach((task, index) => {
     const li = document.createElement("li");
-    li.textContent = taskText;
+
+    const textSpan = document.createElement("span");
+    textSpan.textContent = task.text;
+    textSpan.className = task.done ? "task-text done" : "task-text";
+    textSpan.onclick = () => {
+      const updatedTasks = loadTasks().map((item, i) =>
+        i === index ? { ...item, done: !item.done } : item
+      );
+      saveTasks(updatedTasks);
+      render();
+    };
 
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
     deleteBtn.textContent = "×";
     deleteBtn.onclick = () => {
-      // Оставляем все задачи, кроме той, чей индекс совпал с удаляемой
       const updatedTasks = loadTasks().filter((_, i) => i !== index);
       saveTasks(updatedTasks);
       render();
     };
 
+    li.appendChild(textSpan);
     li.appendChild(deleteBtn);
     list.appendChild(li);
   });
 }
 
-// Обрабатываем отправку формы (по клику на кнопку или нажатию Enter)
 form.onsubmit = (event) => {
-  event.preventDefault(); // Отменяем перезагрузку страницы при отправке формы
+  event.preventDefault();
   const value = input.value.trim();
   if (!value) return;
 
-  const updatedTasks = [...loadTasks(), value];
+  const updatedTasks = [...loadTasks(), { text: value, done: false }];
   saveTasks(updatedTasks);
   input.value = "";
   render();
 };
 
-// Первый рендер при загрузке страницы, чтобы показать сохранённые задачи
 render();
